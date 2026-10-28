@@ -1,3 +1,5 @@
 configuration.nix
 hardware-configuration.nix
 certs/alpha-homebank-server.key
+result
+nvim.log

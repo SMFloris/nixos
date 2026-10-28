@@ -9,6 +9,7 @@ return {
             triggers = {
                 { "<auto>", mode = "nxso" },
                 { "ga", mode = "n" },
+                { "gs", mode = { "n", "x" } },
             },
             win = {
                 width = 0.95,
@@ -21,6 +22,11 @@ return {
             spec = {
                 { "g", group = "Go and LSP" },
                 { "ga", group = "Call hierarchy" },
+                { "gs", group = "Surround", mode = { "n", "x" } },
+                { "gsa", desc = "Add surround", mode = { "n", "x" } },
+                { "gsd", desc = "Delete surround" },
+                { "gsr", desc = "Replace surround" },
+                { "gss", desc = "Surround line" },
                 { "<leader>a",  group = "AI" },
                 { "<leader>b",  group = "Buffers" },
                 { "<leader>c",  group = "Code cleanup" },

@@ -28,6 +28,10 @@ in
     ./neonix-hm-module.nix
   ];
   home.stateVersion = "25.11";
+  home.sessionVariables = {
+    EDITOR = "nvim";
+    VISUAL = "nvim";
+  };
   fonts.fontconfig.enable = true;
 
   xdg = {
@@ -42,6 +46,7 @@ in
     enable = true;
     packageSets = {
       pkgs = pkgs.extend (final: prev: {
+        neonix-python = prev.python312.withPackages (ps: [ ps.pydantic ]);
         c3-lsp = final.callPackage ./packages/c3-lsp.nix {
           c3c = nixpkgs-unstable.c3c;
         };

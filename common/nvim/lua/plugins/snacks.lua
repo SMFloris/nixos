@@ -178,6 +178,16 @@ return {
                 enabled = true,
                 exclude = { "latex" },
             },
+            lazygit = {
+                config = {
+                    os = {
+                        -- Keep the nvim-remote preset's terminal handling, but reuse the current tab.
+                        edit = [[nvim --server "$NVIM" --remote-send "q" && nvim --server "$NVIM" --remote {{filename}}]],
+                        editAtLine = [[nvim --server "$NVIM" --remote-send "q" && nvim --server "$NVIM" --remote {{filename}} && nvim --server "$NVIM" --remote-send ":{{line}}<CR>"]],
+                        openDirInEditor = [[nvim --server "$NVIM" --remote-send "q" && nvim --server "$NVIM" --remote {{dir}}]],
+                    },
+                },
+            },
             explorer = {
                 enabled = true,
                 replace_netrw = false,
@@ -187,11 +197,23 @@ return {
                 enabled = true,
                 config = show_picker_hints,
                 sources = {
+                    git_status = {
+                        layout = {
+                            preset = "telescope",
+                            preview = true,
+                        },
+                        previewers = {
+                            diff = {
+                                style = "syntax",
+                            },
+                        },
+                    },
                     lsp_references = {
                         include_current = true,
                         auto_confirm = false,
+                        format = "filename",
                         formatters = {
-                            file = { min_width = 20 },
+                            file = { filename_first = true, min_width = 0 },
                         },
                         layout = {
                             preset = function()
@@ -425,6 +447,7 @@ return {
             { "<leader><leader>", function() require("snacks").picker.resume() end, desc = "󰍉 Resume Last Picker" },
             { "<leader>fb", function() require("snacks").picker.buffers() end, desc = "󰈞 Find buffers (Snacks Picker)" },
             { "<leader>ff", function() require("snacks").picker.files() end, desc = "󰈞 Find Files (Snacks Picker)" },
+            { "<leader>fg", function() require("snacks").picker.git_status() end, desc = " Git Changed Files (Snacks Picker)" },
             { "<leader>fw", function() require("snacks").picker.grep() end, desc = "󰱼 Grep Word" },
             { "<leader>fc", function() require("snacks").picker.grep_word() end, desc = "󰈬 Search Visual Selection or Word", mode = { "n", "x" } },
             { "<leader>fk", function() require("snacks").picker.keymaps({ layout = "ivy" }) end, desc = " Search Keymaps (Snacks Picker)" },
@@ -450,10 +473,26 @@ return {
 
             -- Git Stuff
             { "<leader>gg", function() require("snacks").lazygit() end, desc = " Lazygit" },
-            { "<leader>gb", function() require("snacks").git.blame_line() end, desc = " Git Blame" },
+            {
+                "<leader>gb",
+                function()
+                    local history = require("flow.git-line-history")
+                    require("snacks").picker.git_log_line({
+                        title = "Git Line History",
+                        finder = history.finder,
+                        format = history.format,
+                        preview = history.preview,
+                        layout = { preset = "telescope", preview = true },
+                        previewers = { diff = { style = "syntax" } },
+                        -- Enter focuses the commit preview for reading and scrolling.
+                        confirm = "focus_preview",
+                    })
+                end,
+                desc = " Git Line History",
+            },
             { "<leader>gl", function() require("snacks").lazygit.log() end, desc = "󰦻 Lazygit Logs" },
             { "<leader>gh", function() require("snacks").lazygit.log_file() end, desc = "󰦻 Lazygit File History" },
-            { "<leader>gd", function() require("diffview").open() end, desc = " Diffview Open" },
+            { "<leader>gd", function() require("flow.git-review").open() end, desc = " Review Git Diff (Lazygit)" },
 
             -- Other Utils
             { "<leader>d", function() require("snacks").dashboard() end, desc = "󰕮 Dashboard" },

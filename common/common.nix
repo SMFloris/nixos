@@ -411,6 +411,7 @@ in {
   programs.git = {
     enable = true;
     lfs.enable = true;
+    config.core.editor = "nvim";
   };
   services.flatpak.enable = true;
   services.ipp-usb.enable = true;

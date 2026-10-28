@@ -49,6 +49,7 @@ return {
                 },
                 settings = {
                     python = {
+                        pythonPath = '${pkgs.neonix-python}/bin/python',
                         analysis = {
                             autoSearchPaths = true,
                             diagnosticMode = 'openFilesOnly',

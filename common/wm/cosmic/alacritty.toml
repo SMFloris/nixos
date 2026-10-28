@@ -60,7 +60,7 @@ cursor = "#ff4fd8"
 text = "#2b2e34"
 
 [font]
-size = 16.0
+size = 13.0
 
 [font.normal]
 family = "Noto Sans Mono"
@@ -74,6 +74,9 @@ decorations = "None"
 
 [selection]
 save_to_clipboard = true
+
+[mouse]
+hide_when_typing = true
 
 [[hints.enabled]]
 command = "xdg-open"

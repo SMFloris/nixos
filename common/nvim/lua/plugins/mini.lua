@@ -8,9 +8,9 @@ return {
             require("mini.bracketed").setup({})
             require("mini.surround").setup({
                 mappings = {
-                    add = "ys",
-                    delete = "ds",
-                    replace = "cs",
+                    add = "gsa",
+                    delete = "gsd",
+                    replace = "gsr",
                     find = "",
                     find_left = "",
                     highlight = "",
@@ -19,7 +19,7 @@ return {
                 },
                 search_method = "cover_or_next",
             })
-            vim.keymap.set("n", "yss", "ys_", { remap = true, desc = "Surround line" })
+            vim.keymap.set("n", "gss", "gsa_", { remap = true, desc = "Surround line" })
 
             local jump2d = require("mini.jump2d")
 

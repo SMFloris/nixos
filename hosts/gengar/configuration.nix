@@ -9,6 +9,9 @@ let
   nixpkgs = sources.nixpkgs;
   nixpkgs-unstable = sources.nixpkgs-unstable;
   home-manager = sources.home-manager;
+  kernelPkgs = import sources.nixpkgs-kernel {
+    system = pkgs.stdenv.hostPlatform.system;
+  };
 
   fccUnlockScript = pkgs.writeScript "fcc-unlock.sh" ''
      #!/run/current-system/sw/bin/bash
@@ -48,6 +51,9 @@ in
   # Use the systemd-boot EFI boot loader.
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
+
+  # Use the pinned kernel fix while keeping userspace on the regular nixpkgs pin.
+  boot.kernelPackages = lib.mkForce kernelPkgs.linuxPackages_latest;
 
   networking.hostName = "gengar"; # Define your hostname.
   networking.nat.enable = true;
