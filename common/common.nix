@@ -42,6 +42,8 @@ in {
   services.usbmuxd.enable = true;
   environment.variables = {
     NPM_CONFIG_PREFIX = "$HOME/.npm-global";
+    PLAYWRIGHT_BROWSERS_PATH = "${pkgs.playwright-driver.browsers}";
+    PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
     PREFERRED_WM = "${config.host-info.preferred_wm}";
   };
   networking.networkmanager.enable = true; # Easiest to use and most distros use this by default.
@@ -50,6 +52,8 @@ in {
     networkmanager-openvpn
   ];
   networking.extraHosts = ''
+    127.0.0.1 crm.lemon.internal
+    127.0.0.1 api-crm.lemon.internal
     127.0.0.1 api.frisbo.internal
     127.0.0.1 superadmin.frisbo.internal
     127.0.0.1 api-merchant.frisbo.internal
@@ -67,11 +71,7 @@ in {
     127.0.0.1 auth.ocrasig.local
     127.0.0.1 app.ocrasig.local
     127.0.0.1 traefik.ocrasig.local
-    192.168.0.62 alpha.homebank.ro
   '';
-  security.pki.certificateFiles = [
-    ./certs/alpha-homebank-ca.crt
-  ];
   # Set your time zone.
   time.timeZone = "Europe/Bucharest";
 
@@ -188,9 +188,11 @@ in {
       android-studio
       # niv for dependency management
       teams-for-linux
+      slack
       # nodejs
       nodejs
       corepack
+      playwright-test
       # zot
       (nixpkgs-unstable.callPackage ./packages/sqlit.nix {})
       nixpkgs-unstable.npins
@@ -221,7 +223,9 @@ in {
       # browsers
       # chromium
       # utils
+      _7zz
       gnome-calculator
+      mission-center
       xournalpp
       tree
       powertop
@@ -239,6 +243,7 @@ in {
       cifs-utils
       libsecret
       appimage-run
+      lutris
       seabird
       nixos-container
     ]
@@ -362,6 +367,7 @@ in {
     firefox-unwrapped = firefoxUnwrappedCpuOnnx;
     firefox = pkgs.wrapFirefox firefoxUnwrappedCpuOnnx {};
     steam = pkgs.steam.override {
+      extraArgs = "-pipewire";
       extraPkgs = pkgs:
         with pkgs; [
           libxcursor

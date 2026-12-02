@@ -7,6 +7,16 @@
 }:
 
 let
+  # COSMIC is not recognized by Electron's automatic keychain detection.
+  mongodbCompass = pkgs.symlinkJoin {
+    name = "mongodb-compass-keyring";
+    paths = [ (pkgs.callPackage ./packages/mongodb-compass.nix { }) ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram "$out/bin/mongodb-compass" \
+        --add-flags "--ignore-additional-command-line-flags --password-store=gnome-libsecret"
+    '';
+  };
   mx4ctl = pkgs.callPackage ./packages/mx4ctl.nix { };
   mx4ctlServicePath = lib.makeBinPath (with pkgs; [
     alacritty
@@ -94,6 +104,9 @@ in
       (writeShellScriptBin "wcodex" ''
         exec env CODEX_HOME=/home/flow/.codex-work codex "$@"
       '')
+      (writeShellScriptBin "lcodex" ''
+        exec env CODEX_HOME=/home/flow/.codex-lemon BROWSER=firefox codex "$@"
+      '')
       (writeShellScriptBin "tnvim" ''
         tmp_dir="$(${coreutils}/bin/mktemp -d --tmpdir tnvim.XXXXXX)"
         printf '%s\n' '#!/usr/bin/env bash' > "$tmp_dir/tmp.sh"
@@ -133,7 +146,7 @@ in
       kustomize
       doctl
       mysql-workbench
-      mongodb-compass
+      mongodbCompass
       appimage-run
       awscli2
       google-cloud-sdk-gce
@@ -165,7 +178,7 @@ in
       gnome-disk-utility
       simple-scan
       networkmanagerapplet
-      transmission_4-gtk
+      qbittorrent
       hexchat
     ]
     ++ (

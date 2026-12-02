@@ -22,7 +22,8 @@ local function picker_hint(opts)
         add("^src/", "prefix")
         add("<A-r>", "regex")
     elseif source == "grep" or source == "grep_word" or source == "grep_buffers" then
-        add("query -- -g '*.lua'", "type")
+        add("<C-j/k>", "files")
+        add("path pattern -- query", "glob/regex")
         add("<A-r>", "regex")
     elseif source == "buffers" then
         add("dd", "delete")
@@ -208,6 +209,9 @@ return {
                             },
                         },
                     },
+                    grep = require("flow.grep").opts(),
+                    grep_word = require("flow.grep").opts(),
+                    grep_buffers = require("flow.grep").opts(),
                     lsp_references = {
                         include_current = true,
                         auto_confirm = false,

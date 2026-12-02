@@ -16,8 +16,10 @@ in {
   imports = [
     ./pinning.nix
     ./common/common.nix
+    ./common/kicad-blender.nix
     ./common/kyria.nix
     ./hosts/onix/alpha-homebank.nix
+    ./hosts/onix/desktop-startup.nix
     ./hardware-configuration.nix
     "${home-manager}/nixos"
   ];
