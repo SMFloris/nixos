@@ -1,52 +1,26 @@
 local M = {}
+local search = require("flow.picker.search")
 
--- A plain query searches everywhere; "path pattern -- query" restricts files.
-function M.parse(search)
-    local glob, query = search:match("^(.-)%s+%-%-%s*(.*)$")
-    if not glob then
-        return search
-    end
-    glob = vim.trim(glob)
-    return vim.trim(query), glob ~= "" and glob or nil
-end
-
-function M.path_matcher(pattern)
-    if not pattern then
-        return function() return true end
-    end
-    -- `.*` and regex operators opt into regex paths; ordinary `*` stays a glob.
-    local regex = pattern:find(".*", 1, true) or pattern:find("[%^%$%(%)|%+\\]")
-    local expression = regex and ("\\v" .. pattern) or vim.fn.glob2regpat(pattern)
-    local ok, compiled = pcall(vim.regex, expression)
-    return function(file)
-        -- Incomplete patterns while typing simply produce no results.
-        return ok and compiled:match_str(file) ~= nil
-    end
-end
-
--- Keep Snacks' ripgrep parsing, live search and match highlights.
+-- Group matching lines by file, preserving Snacks highlighting and live search.
 function M.finder(opts, ctx)
-    local query, glob = M.parse(ctx.filter.search)
-    if query == "" then
-        return function() end
-    end
-    local matches_path = M.path_matcher(glob)
+    local filter = ctx.filter
+    if filter.search == "" then return function() end end
     local grep_opts = vim.tbl_extend("force", {}, opts)
-    if glob and not (glob:find(".*", 1, true) or glob:find("[%^%$%(%)|%+\\]")) then
-        grep_opts.args = vim.list_extend(vim.deepcopy(opts.args or {}), { "--glob", glob })
+    grep_opts.args = vim.list_extend({ "-j8" }, opts.args or {})
+    if filter.glob and not opts.buffers then
+        vim.list_extend(grep_opts.args, { "--glob", filter.glob })
     end
-    local grep_ctx = ctx:clone()
-    grep_ctx.filter = ctx.filter:clone()
-    grep_ctx.filter.search = query
-    local find = require("snacks.picker.source.grep").grep(grep_opts, grep_ctx)
+    local find = require("snacks.picker.source.grep").grep(grep_opts, ctx)
     return function(cb)
         local files = {}
         find(function(item)
-            if not matches_path(item.file) then
-                return
-            end
             local group = files[item.file]
+            if group == false then return end
             if not group then
+                if not search.matches(item.file, filter) then
+                    files[item.file] = false
+                    return
+                end
                 local parent = {
                     text = item.file,
                     file = item.file,
@@ -109,6 +83,23 @@ function M.move_file(picker, direction)
     end
 end
 
+-- Snacks throttles live input for 200 ms. Flush only pending edits after
+-- a short pause. Snacks skips an unchanged search on its trailing update.
+local function live_input(picker)
+    local input = picker.input
+    local flush = Snacks.util.debounce(function()
+        if picker.closed or not picker.opts.live or not input.win:valid() then return end
+        local text = input:get()
+        if text == input.filter.search then return end
+        input.filter.search = text
+        picker:find({ refresh = false })
+    end, { ms = 35 })
+    vim.api.nvim_create_autocmd({ "TextChangedI", "TextChanged" }, {
+        buffer = input.win.buf,
+        callback = flush,
+    })
+end
+
 function M.opts()
     local keys = {
         ["<C-j>"] = { "next_file", mode = { "i", "n" }, desc = "Next file" },
@@ -118,6 +109,7 @@ function M.opts()
     }
     return {
         finder = M.finder,
+        on_show = live_input,
         format = M.format,
         matcher = { keep_parents = true, sort_empty = true },
         sort = { fields = { "file", "search_row", "idx" } },

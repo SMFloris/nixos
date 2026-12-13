@@ -15,7 +15,7 @@ return {
     {
         "rose-pine/neovim",
         name = "rose-pine",
-        -- priority = 1000,
+        lazy = true,
         config = function()
             require("rose-pine").setup({
                 variant = "main",      -- auto, main, moon, or dawn
@@ -54,7 +54,7 @@ return {
     -- NOTE: gruvbox
     {
         "ellisonleao/gruvbox.nvim",
-        -- priority = 1000 ,
+        lazy = true,
         config = function()
             require("gruvbox").setup({
                 terminal_colors = true, -- add neovim terminal colors
@@ -87,8 +87,7 @@ return {
     -- NOTE: Kanagawa
     {
         "rebelot/kanagawa.nvim",
-        lazy = false,
-        priority = 1000,
+        lazy = true,
         config = function()
             require('kanagawa').setup({
                 compile = false,  -- enable compiling the colorscheme
@@ -152,7 +151,7 @@ return {
     -- NOTE: neosolarized 
     {
         "craftzdog/solarized-osaka.nvim",
-        lazy = false,
+        lazy = true,
         config = function()
             require("solarized-osaka").setup({
                 transparent = true,
@@ -210,7 +209,7 @@ return {
     {
         "folke/tokyonight.nvim",
         name = "folkeTokyonight",
-        -- priority = 1000,
+        lazy = true,
         config = function()
             local transparent = true
             local bg = "#011628"

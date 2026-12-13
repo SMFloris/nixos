@@ -7,6 +7,10 @@
 }:
 
 let
+  wcodex = pkgs.writeShellScriptBin "wcodex" ''
+    exec env CODEX_HOME=/home/flow/.codex-work codex "$@"
+  '';
+
   # COSMIC is not recognized by Electron's automatic keychain detection.
   mongodbCompass = pkgs.symlinkJoin {
     name = "mongodb-compass-keyring";
@@ -35,6 +39,7 @@ in
     ./wm/i3/i3.nix
     ./wm/sway/sway.nix
     ./wm/cosmic/cosmic.nix
+    ./services/compose-morning-stop.nix
     ./neonix-hm-module.nix
   ];
   home.stateVersion = "25.11";
@@ -52,20 +57,45 @@ in
     };
   };
 
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+  };
+
   programs.neonix = {
     enable = true;
+    package = pkgs.neovim-unwrapped;
+    configPath = ./nvim;
+
     packageSets = {
-      pkgs = pkgs.extend (final: prev: {
-        neonix-python = prev.python312.withPackages (ps: [ ps.pydantic ]);
-        c3-lsp = final.callPackage ./packages/c3-lsp.nix {
-          c3c = nixpkgs-unstable.c3c;
-        };
-        c3fmt = final.callPackage ./packages/c3fmt.nix {};
-        phpantom = final.callPackage ./packages/phpantom-lsp.nix {};
-      });
-      pkgs-unstable = nixpkgs-unstable;
+      inherit pkgs;
+      unstable = nixpkgs-unstable;
     };
-    nvimPackage = nixpkgs-unstable.neovim-unwrapped;
+
+    extraPackages = with pkgs; [
+      ripgrep
+      fd
+      tree-sitter
+      wcodex
+      (texliveBasic.withPackages (ps: [ ps.latexmk ps.latexindent ]))
+      (python312.withPackages (ps: [ ps.pydantic ps.pytest ]))
+      (callPackage ./packages/c3-lsp.nix { c3c = nixpkgs-unstable.c3c; })
+      (callPackage ./packages/c3fmt.nix {})
+      (callPackage ./packages/phpantom-lsp.nix {})
+    ];
+
+    packageManagers = {
+      npm.enable = true;
+      cargo.enable = true;
+      composer.enable = true;
+    };
+
+    healthCheck.enable = true;
+  };
+
+  programs.neovim = {
+    withRuby = true;
+    withPython3 = true;
   };
 
   systemd.user.services.mx4ctl = {
@@ -101,9 +131,7 @@ in
       rust-analyzer-unwrapped
       lazygit
       black
-      (writeShellScriptBin "wcodex" ''
-        exec env CODEX_HOME=/home/flow/.codex-work codex "$@"
-      '')
+      wcodex
       (writeShellScriptBin "lcodex" ''
         exec env CODEX_HOME=/home/flow/.codex-lemon BROWSER=firefox codex "$@"
       '')
@@ -118,7 +146,7 @@ in
       php
       phpPackages.composer
       tmux
-      gcr
+      gcr_3
       cargo
       nixpkgs-unstable.c3c
       git
@@ -133,9 +161,6 @@ in
       usbutils
       libmbim
       gnome-sound-recorder
-      pavucontrol
-      btop
-      calcurse
       dbus
       fastfetch
       tigervnc
@@ -177,10 +202,10 @@ in
       # extra
       gnome-disk-utility
       simple-scan
-      networkmanagerapplet
       qbittorrent
-      hexchat
+      halloy
     ]
+    ++ lib.optionals (host-info.preferred_wm != "sway") [ btop calcurse networkmanagerapplet pavucontrol ]
     ++ (
       if (host-info.ai_enabled)
       then []

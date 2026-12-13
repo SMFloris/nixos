@@ -1,4 +1,4 @@
-# COSMIC stores suspend timeouts in milliseconds. Follow the system timezone.
+# COSMIC stores idle timeouts in milliseconds. Follow the system timezone.
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/cosmic/com.system76.CosmicIdle/v1"
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/cosmic-suspend-schedule"
 mkdir -p "$config_dir" "$state_dir"
@@ -18,15 +18,13 @@ fi
 
 hour=$(date +%H)
 if (( 10#$hour >= 8 && 10#$hour < 18 )); then
-  timeout=None
   screen_timeout=$(cat "$daytime_screen_setting")
 else
-  timeout='Some(600000)'
   screen_timeout='Some(300000)'
 fi
 
 for key in suspend_on_ac_time suspend_on_battery_time screen_off_time; do
-  value=$timeout
+  value=None
   if [[ "$key" == screen_off_time ]]; then
     value=$screen_timeout
   fi

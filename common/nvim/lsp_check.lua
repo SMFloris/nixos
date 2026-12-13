@@ -1,82 +1,28 @@
-#!/usr/bin/env lua
-
--- Helper script to find LSP server executables in Neovim profile
-local function find_executable(name)
-    local handle = io.popen('which ' .. name .. ' 2>/dev/null')
-    if handle then
-        local result = handle:read("*a")
-        handle:close()
-        if result and result ~= "" then
-            return result:gsub("%s+", "")
-        end
-    end
-    return nil
-end
-
--- Get profile paths
-local home = os.getenv("HOME") or "."
-local profile = home .. "/.nix-profile-neovim"
-local state = home .. "/.local/state/neovim-profile"
-local npm_bin = state .. "/npm/bin"
-
--- Common LSP server paths to check
-local lsp_servers = {
-    pyright = { 
-        'pyright-langserver', 
-        npm_bin .. '/pyright-langserver',
-        profile .. '/bin/pyright-langserver',
-        'pyright'
-    },
-    vtsls = { 
-        'vtsls-server',
-        npm_bin .. '/vtsls',
-        profile .. '/bin/vtsls',
-    },
-    nil_ls = { 
-        'nil',
-        profile .. '/bin/nil',
-    },
-    lua_ls = { 
-        'lua-language-server',
-        profile .. '/bin/lua-language-server',
-    },
-}
-
-print("LSP Server Path Detection:")
-print("==========================")
-
-local found_servers = {}
-for server, executables in pairs(lsp_servers) do
-    print("\n" .. server .. ":")
-    for _, exe in ipairs(executables) do
-        local path = find_executable(exe)
-        if path then
-            print("  ✓ " .. exe .. " -> " .. path)
-            found_servers[server] = path
-        else
-            print("  ✗ " .. exe .. " not found in PATH")
-        end
+-- Run with nvim --headless -l ~/.config/nvim/lsp_check.lua
+local failed = false
+local function check(group, tools, prefix)
+    for _, name in ipairs(tools) do
+        local path = vim.fn.exepath(name)
+        local managed = path ~= "" and (not prefix or path == prefix .. "/bin/" .. name)
+        local result = path == "" and "missing" or path
+        if path ~= "" and not managed then result = result .. " (outside Neonix)" end
+        io.stdout:write(("%-8s %-22s %s\n"):format(group, name, result))
+        failed = failed or not managed
     end
 end
 
-print("\nCustom Path Configuration:")
-print("==========================")
-print("If you need to customize paths, add these to your lsp.lua config:")
-print("")
-
--- Generate custom path suggestions
-for server, path in pairs(found_servers) do
-    print("vim.lsp.config('" .. server .. "', {")
-    print("    cmd = { '" .. path .. "' },")
-    print("    -- ... other config")
-    print("})")
-    print("")
-end
-
-print("\nInstallation Commands:")
-print("======================")
-print("If servers are missing, install them with:")
-print("npm install -g typescript-language-server")
-print("pip install pyright")
-print("nix profile install nixpkgs#nil")
-print("nix profile install nixpkgs#lua-language-server")
+local profile = assert(vim.env.NEONIX_PROFILE, "Launch through Neonix")
+check("LSP", {
+    "clangd", "nil", "lua-language-server", "pyright-langserver", "vtsls",
+    "yaml-language-server", "gopls", "phpantom_lsp", "c3_ls", "helm_ls",
+    "docker-langserver", "texlab", "vscode-json-language-server",
+}, profile)
+check("Tool", {
+    "alejandra", "black", "c3fmt", "python", "c3c", "dlv", "go",
+    "stylua", "prettier", "gofmt", "goimports", "shellcheck", "hadolint", "pytest",
+    "latexmk", "latexindent", "pdflatex", "git", "lazygit", "rg", "fd",
+    "tree-sitter", "curl", "tar", "gzip", "cc", "trash", "wl-copy", "wl-paste", "wcodex",
+}, profile)
+check("Conduit", { "acpx", "codex-acp", "codex" }, assert(vim.env.NPM_CONFIG_PREFIX))
+check("Runtime", { "node", "npm" })
+if failed then os.exit(1) end

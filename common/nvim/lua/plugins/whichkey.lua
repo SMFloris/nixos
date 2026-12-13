@@ -39,6 +39,7 @@ return {
                 { "<leader>m",  group = "Marks" },
                 { "<leader>r",  group = "Rename" },
                 { "<leader>t",  group = "Terminals and toggles" },
+                { "<leader>T",  group = "Tests" },
                 { "<leader>x",  group = "Trouble" },
             },
         },

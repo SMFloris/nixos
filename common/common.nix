@@ -6,16 +6,23 @@
 }: let
   sources = import ../npins;
   nixpkgs-unstable = import sources.nixpkgs-unstable {};
+  firefoxPkgs = import sources.nixpkgs {
+    inherit (pkgs.stdenv.hostPlatform) system;
+  };
 in {
+  _module.args.nixpkgs-unstable = lib.mkDefault nixpkgs-unstable;
+
   imports = [
     ./wm/i3/wm.nix
     ./wm/cosmic/wm.nix
+    ./wm/sway/wm.nix
     ./services/mx4ctl.nix
   ];
 
   programs.firefox = {
     enable = true;
-    package = pkgs.firefox.overrideAttrs (old: {
+    # Keep the browser on the release-channel build with standard CPU inference.
+    package = firefoxPkgs.firefox.overrideAttrs (old: {
       makeWrapperArgs = old.makeWrapperArgs ++ [
         "--set" "MOZ_USE_XINPUT2" "1"
         "--set-default" "MOZ_ENABLE_WAYLAND" "1"
@@ -86,10 +93,14 @@ in {
   nix.settings.trusted-public-keys = [
     "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
     "flox-cache-public-1:7F4OyH7ZCnFhcze3fJdfyXYLQw/aV7GEed86nQ7IsOs="
+  ] ++ lib.optionals (config.host-info.gpu == "nvidia") [
+    "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
   ];
   nix.settings.substituters = [
     "https://nix-community.cachix.org"
     "https://cache.flox.dev"
+  ] ++ lib.optionals (config.host-info.gpu == "nvidia") [
+    "https://cache.nixos-cuda.org"
   ];
   # console = {
   #   font = "Lat2-Terminus16";
@@ -149,7 +160,7 @@ in {
   services.gnome.gnome-keyring.enable = true;
   security.rtkit.enable = true;
   services.udisks2.enable = true;
-  services.blueman.enable = true;
+  services.blueman.enable = config.host-info.preferred_wm != "sway";
   services.pipewire = {
     enable = true;
     alsa.enable = true;
@@ -162,7 +173,7 @@ in {
   services.tumbler.enable = true;
   services.gvfs = {
     enable = true;
-    package = lib.mkForce pkgs.gnome.gvfs;
+    package = lib.mkForce pkgs.gvfs;
   };
   hardware.keyboard.qmk.enable = true;
 
@@ -185,7 +196,6 @@ in {
   # $ nix search wget
   environment.systemPackages = with pkgs;
     [
-      android-studio
       # niv for dependency management
       teams-for-linux
       slack
@@ -225,14 +235,13 @@ in {
       # utils
       _7zz
       gnome-calculator
-      mission-center
       xournalpp
       tree
       powertop
       # stremio
       vlc
       obs-studio
-      gcr
+      gcr_3
       xdg-utils
       coreutils
       moreutils
@@ -243,10 +252,11 @@ in {
       cifs-utils
       libsecret
       appimage-run
-      lutris
       seabird
       nixos-container
     ]
+    ++ lib.optionals (config.networking.hostName != "onix") [ android-studio lutris ]
+    ++ lib.optionals (config.host-info.preferred_wm != "sway") [ mission-center ]
     ++ (
       if (config.host-info.gpu == "nvidia")
       then [cudatoolkit nvtopPackages.nvidia]
@@ -257,6 +267,11 @@ in {
       then [sx]
       else []
     );
+
+  # Keep Qt's desktop tools on onix without exposing its Android helpers.
+  environment.extraSetup = lib.mkIf (config.networking.hostName == "onix") ''
+    rm -f "$out/bin/androiddeployqt" "$out/bin/androiddeployqt6" "$out/bin/androidtestrunner"
+  '';
 
   # enable CUDA when on nvidia hardware
   nixpkgs.config.cudaSupport = config.host-info.gpu == "nvidia";
@@ -327,45 +342,13 @@ in {
       "spotify"
       "blender"
       "phpstorm"
-      # nvidia proprietary drivers + cuda
+      # NVIDIA proprietary drivers
       "nvidia-kernel-modules"
       "nvidia-persistenced"
       "nvidia-x11"
       "nvidia-settings"
-      "cuda_sanitizer_api"
-      "cuda_profiler_api"
-      "cuda_nvtx"
-      "cudnn"
-      "cuda_nvrtc"
-      "cuda_nvml_dev"
-      "cuda_cuxxfilt"
-      "cuda_cupti"
-      "cuda_nvprune"
-      "cuda_nvdisasm"
-      "cuda_gdb"
-      "cuda_cuobjdump"
-      "cuda_nvcc"
-      "cuda-merged"
-      "cuda_cccl"
-      "cuda_cudart"
-      "libnvjitlink"
-      "libcurand"
-      "libnpp"
-      "libcufft"
-      "libcublas"
-      "libcusparse"
-      "libcusolver"
-    ];
-  nixpkgs.config.packageOverrides = pkgs: let
-    firefoxUnwrappedCpuOnnx = pkgs.firefox-unwrapped.override {
-      onnxruntime = pkgs.onnxruntime.override {
-        cudaSupport = false;
-        ncclSupport = false;
-      };
-    };
-  in {
-    firefox-unwrapped = firefoxUnwrappedCpuOnnx;
-    firefox = pkgs.wrapFirefox firefoxUnwrappedCpuOnnx {};
+    ] || (config.host-info.gpu == "nvidia" && pkgs._cuda.lib.allowUnfreeCudaPredicate pkg);
+  nixpkgs.config.packageOverrides = pkgs: {
     steam = pkgs.steam.override {
       extraArgs = "-pipewire";
       extraPkgs = pkgs:
@@ -430,16 +413,17 @@ in {
     pkgs.splix
   ];
 
-  # Enable the OpenSSH daemon.
   services.avahi = {
     enable = true;
     nssmdns4 = true;
     openFirewall = true;
-    publish = {
-      enable = true;
-      userServices = true;
+    settings.publish = {
+      disable-publishing = lib.mkDefault false;
+      disable-user-service-publishing = lib.mkDefault false;
+      publish-addresses = lib.mkDefault true;
     };
   };
+  # Enable the OpenSSH daemon.
   services.openssh = {
     enable = true;
     settings.PasswordAuthentication = true;

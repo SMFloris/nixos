@@ -1,0 +1,108 @@
+diff -ur -x __pycache__ a/faugus/launcher.py b/faugus/launcher.py
+--- a/faugus/launcher.py	2026-12-13 17:20:39.850193131 +0200
++++ b/faugus/launcher.py	2026-12-13 17:21:23.710215004 +0200
+@@ -4565,6 +4565,13 @@
+             self.update_icon()
+             return
+ 
++        if not with_logs and launch_steam_shortcut(gameid):
++            self.update_last_played(gameid)
++            self.sync_last_played_order(gameid)
++            if self.auto_close_on_launch:
++                sys.exit()
++            return
++
+         proc = subprocess.Popen(cmd, cwd=cwd, env=run_env)
+ 
+         if not IS_FLATPAK or not self.auto_close_on_launch:
+@@ -5537,13 +5544,15 @@
+                         exe = '"flatpak-spawn"'
+                         launch_options = f'--host {LAUNCHER_PATH} {LAUNCHER_MODULE_ARGS}--game {game.gameid}'
+                     else:
+-                        exe = f'"{LAUNCHER_PATH}"'
++                        exe = '"/run/current-system/sw/bin/faugus-launcher"'
+                         launch_options = f'{LAUNCHER_MODULE_ARGS}--game {game.gameid}'
+ 
+                 asset_id = generate_steam_shortcut_id(exe, title)
+ 
+                 if existing_app_id:
+                     game_info = shortcuts["shortcuts"][existing_app_id]
++                    if "appid" in game_info:
++                        asset_id = game_info["appid"] & 0xffffffff
+                     game_info.update({
+                         "appid": to_signed_int32(asset_id),
+                         "Exe": exe,
+@@ -7852,7 +7861,11 @@
+         self.checkbox_shortcut_steam = Gtk.CheckButton(label=_("Steam"))
+ 
+         self.steam_shortcut_users = steam_users
++        self.checkbox_shortcut_steam.set_active(bool(steam_users))
+         self.combobox_steam_shortcut_user = build_steam_user_combobox(steam_users)
++        account = preferred_steam_account()
++        if account:
++            self.combobox_steam_shortcut_user.set_active_id(account)
+         self.combobox_steam_shortcut_user.connect("changed", self.on_combobox_steam_shortcut_user_changed)
+ 
+         self.button_shortcut_icon = Gtk.Button()
+@@ -8750,7 +8763,7 @@
+         self.entry_prefix.set_text("")
+         self.checkbox_shortcut_desktop.set_active(False)
+         self.checkbox_shortcut_appmenu.set_active(False)
+-        self.checkbox_shortcut_steam.set_active(False)
++        self.checkbox_shortcut_steam.set_active(bool(self.steam_shortcut_users))
+         self.entry_game_arguments.set_text("")
+         self.checkbox_mangohud.set_active(self.default_mangohud)
+         self.checkbox_gamemode.set_active(self.default_gamemode)
+diff -ur -x __pycache__ a/faugus/steam_setup.py b/faugus/steam_setup.py
+--- a/faugus/steam_setup.py	2026-12-13 17:20:39.850263276 +0200
++++ b/faugus/steam_setup.py	2026-12-13 17:21:23.696986998 +0200
+@@ -326,3 +326,36 @@
+ 
+     images.sort(key=lambda x: x[0])
+     return str(images[0][1])
++
++
++def preferred_steam_account():
++    if not steam_folder:
++        return None
++    try:
++        with (steam_folder / "config/loginusers.vdf").open(encoding="utf-8") as f:
++            users = vdf.load(f)["users"]
++        latest = max(users, key=lambda uid: int(users[uid].get("timestamp", 0)))
++        return str(int(latest) - _STEAMID64_BASE)
++    except (OSError, ValueError, KeyError, SyntaxError):
++        return None
++
++
++def launch_steam_shortcut(gameid):
++    # Intercept UI launches only. Steam calls the original --game runner directly.
++    account = preferred_steam_account()
++    if not account:
++        return False
++    try:
++        path = USERDATA / account / "config/shortcuts.vdf"
++        with path.open("rb") as f:
++            entries = normalize_shortcuts(vdf.binary_load(f))["shortcuts"]
++        for entry in entries.values():
++            if (entry.get("LaunchOptions") == f"--game {gameid}"
++                    and Path(entry.get("Exe", "").strip('"')).name == "faugus-launcher"):
++                game_id = ((int(entry["appid"]) & 0xffffffff) << 32) | 0x02000000
++                subprocess.Popen(["systemd-run", "--user", "--collect", "--quiet",
++                                  "/run/current-system/sw/bin/steam", f"steam://rungameid/{game_id}"])
++                return True
++    except (OSError, ValueError, KeyError, SyntaxError):
++        pass
++    return False
+diff -ur -x __pycache__ a/faugus/tray_only.py b/faugus/tray_only.py
+--- a/faugus/tray_only.py	2026-12-13 17:20:39.850271842 +0200
++++ b/faugus/tray_only.py	2026-12-13 17:21:23.710371894 +0200
+@@ -107,7 +107,8 @@
+         loop.quit()
+ 
+     def on_launch(gameid, path):
+-        if gameid in load_running_ids():
++        from faugus.steam_setup import launch_steam_shortcut
++        if gameid in load_running_ids() or launch_steam_shortcut(gameid):
+             return
+         game_dir = os.path.dirname(os.path.expandvars(os.path.expanduser(path)))
+         spawn(["faugus.runner", "--game", gameid], cwd=game_dir if os.path.isdir(game_dir) else None)

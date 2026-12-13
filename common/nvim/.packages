@@ -1,11 +1,39 @@
-${pkgs.texlab}
-${pkgs.tree-sitter}
-${pkgs.phpantom}
-${pkgs.gopls}
-${pkgs.black}
-${pkgs.c3-lsp}
-${pkgs.nil}
-${pkgs.alejandra}
-${pkgs.yaml-language-server}
+# Language servers. C3 and PHPantom are custom derivations in extraPackages.
+${pkgs.clang-tools}
 ${pkgs.dockerfile-language-server}
+${pkgs.gopls}
 ${pkgs.helm-ls}
+${pkgs.lua-language-server}
+${pkgs.nil}
+${pkgs.pyright}
+${pkgs.texlab}
+${pkgs.vtsls}
+${pkgs.yaml-language-server}
+${pkgs.vscode-langservers-extracted}
+
+# Formatters, toolchains and Go debugging
+${pkgs.alejandra}
+${pkgs.black}
+${pkgs.stylua}
+${pkgs.prettier}
+${pkgs.gotools}
+${pkgs.shellcheck}
+${pkgs.hadolint}
+${unstable.c3c}
+${pkgs.delve}
+${pkgs.go}
+
+# Lazy, Tree-sitter, Git integrations and the Wayland clipboard
+${pkgs.curl}
+${pkgs.gcc}
+${pkgs.git}
+${pkgs.gnutar}
+${pkgs.gzip}
+${pkgs.lazygit}
+${pkgs.trash-cli}
+${pkgs.wl-clipboard}
+
+# Conduit uses acpx for sessions and wcodex for the terminal.
+${npm.acpx}
+${npm.@agentclientprotocol/codex-acp}
+${npm.@openai/codex}

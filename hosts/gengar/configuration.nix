@@ -54,6 +54,9 @@ in
 
   # Use the pinned kernel fix while keeping userspace on the regular nixpkgs pin.
   boot.kernelPackages = lib.mkForce kernelPkgs.linuxPackages_latest;
+  # Preserve the boot defaults used by the pinned kernel before NixOS 26.11.
+  hardware.deviceTree.enable = kernelPkgs.stdenv.hostPlatform.linux-kernel.DTB or false;
+  system.boot.loader.kernelFile = kernelPkgs.stdenv.hostPlatform.linux-kernel.target;
 
   networking.hostName = "gengar"; # Define your hostname.
   networking.nat.enable = true;

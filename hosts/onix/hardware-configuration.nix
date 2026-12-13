@@ -63,6 +63,11 @@
     hardware.nvidia-container-toolkit.enable = true;
     hardware.bluetooth.enable = true; # enables support for Bluetooth
     hardware.bluetooth.powerOnBoot = true;
+    services.udev.extraRules = ''
+      # Keep the Realtek Bluetooth radio awake across USB resets and driver rebinds.
+      ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="0bda", ATTR{idProduct}=="0852", ATTR{power/control}="on"
+      ACTION=="bind", SUBSYSTEM=="usb", DRIVER=="btusb", ATTRS{idVendor}=="0bda", ATTRS{idProduct}=="0852", ATTR{../power/control}="on"
+    '';
 
     services.xserver.videoDrivers = ["nvidia"];
     hardware.nvidia = {
@@ -98,7 +103,7 @@
     # set host info
     host-info.gpu = "nvidia";
     host-info.hostname = "onix";
-    host-info.preferred_wm = "cosmic";
+    host-info.preferred_wm = "sway";
     host-info.ai_enabled = true;
   };
 }

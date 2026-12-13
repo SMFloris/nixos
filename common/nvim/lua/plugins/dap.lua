@@ -1,5 +1,10 @@
 return {
     "mfussenegger/nvim-dap",
+    cmd = { "DapContinue", "DapToggleBreakpoint" },
+    keys = {
+        { "<leader>db", function() require("dap").toggle_breakpoint() end, desc = "Toggle breakpoint" },
+        { "<leader>dc", function() require("dap").continue() end, desc = "Debug continue" },
+    },
     dependencies = {
         "nvim-neotest/nvim-nio",
         "rcarriga/nvim-dap-ui",
@@ -25,8 +30,5 @@ return {
         dap.listeners.before.event_exited.dapui_config = function()
             dapui.close()
         end
-
-        vim.keymap.set("n", "<leader>db", dap.toggle_breakpoint, { desc = " Toggle Breakpoint" })
-        vim.keymap.set("n", "<leader>dc", dap.continue, { desc = " Debug Continue" })
     end,
 }

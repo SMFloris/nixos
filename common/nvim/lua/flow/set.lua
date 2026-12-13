@@ -13,8 +13,6 @@ vim.opt.softtabstop = 4
 vim.opt.shiftwidth = 4
 vim.opt.expandtab = true
 vim.opt.autoindent = true
-vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
-vim.wo.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
 vim.opt.smartindent = true
 vim.opt.wrap = false
 

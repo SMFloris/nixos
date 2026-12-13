@@ -1,4 +1,4 @@
-args@{ ... }:
+args@{ config, ... }:
 
 let
   kyriaSource = args.kyriaSource or (builtins.fetchGit {
@@ -32,7 +32,7 @@ in
     user = "flow";
     pollIntervalMs = 50;
     applet = {
-      enable = true;
+      enable = config.host-info.preferred_wm == "cosmic";
       installToPanel = true;
       panel = "Panel";
     };

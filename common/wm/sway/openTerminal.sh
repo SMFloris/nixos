@@ -12,8 +12,7 @@ if [[ ${appId} == "Thunar" ||  ${appId} == "thunar" ]]; then
   thunarSuffix=" - Thunar"
   wd=${title/"$thunarSuffix"/""}
   if [[ ${wd} != ${title} ]]; then
-    foot --working-directory ${wd/'~'/"$HOME"}
-    exit 0
+    exec alacritty --working-directory "${wd/'~'/"$HOME"}"
   fi
 fi
 
@@ -21,14 +20,10 @@ if [[ ${title} =~ ^${host}.* ]]; then
   wd=$(echo "$title" | cut -d':' -f2 | xargs)
   wd=${wd/'~'/"$HOME"}
   if [ -d "$wd" ]; then
-    foot --working-directory  ${wd}
-    exit 0
-  else
-    wd=$(basename "$wd")
-    foot --working-directory ${wd}
-    exit 0
+    exec alacritty --working-directory "$wd"
+  elif [[ -d $(basename "$wd") ]]; then
+    exec alacritty --working-directory "$(basename "$wd")"
   fi
 fi
 
-foot
-exit 0
+exec alacritty

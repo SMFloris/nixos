@@ -1,4 +1,4 @@
-{ ... }:
+{ pkgs, ... }:
 
 let 
   sources = import ./npins;
@@ -28,6 +28,10 @@ in {
   boot.loader.efi.canTouchEfiVariables = true;
 
   networking.hostName = "onix";
+
+  hardware.steam-hardware.enable = true;
+  boot.kernelModules = [ "hid_nintendo" "joydev" ];
+  environment.systemPackages = [ pkgs.evtest (import ./common/packages/faugus-steam.nix { inherit pkgs; }) ];
 
   # Disable Wi-Fi power saving while investigating RTL8852CE stalls.
   networking.networkmanager.wifi.powersave = false;

@@ -3,3 +3,5 @@ hardware-configuration.nix
 certs/alpha-homebank-server.key
 result
 nvim.log
+/hf.token
+/npins/sources.json.orig

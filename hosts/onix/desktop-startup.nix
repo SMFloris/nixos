@@ -1,10 +1,7 @@
 { config, ... }:
 
 {
-  services.displayManager.autoLogin = {
-    enable = true;
-    user = "flow";
-  };
+  services.displayManager.autoLogin.enable = false;
 
   programs.firefox.preferences."browser.startup.page" = 3;
 

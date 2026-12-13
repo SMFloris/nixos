@@ -1,6 +1,45 @@
-{ config, pkgs, lib, nixosConfig, ... }:
+{ config, pkgs, lib, nixpkgs-unstable, ... }:
 
 lib.mkIf (config.host-info.preferred_wm == "cosmic") {
+  # Keep the COSMIC session, greeter, portal, and apps on the same release.
+  nixpkgs.overlays = [
+    (_final: _prev: {
+      inherit (nixpkgs-unstable)
+        cosmic-app-library
+        cosmic-applets
+        cosmic-bg
+        cosmic-comp
+        cosmic-edit
+        cosmic-files
+        cosmic-greeter
+        cosmic-icons
+        cosmic-idle
+        cosmic-initial-setup
+        cosmic-launcher
+        cosmic-monitor
+        cosmic-notifications
+        cosmic-osd
+        cosmic-osk
+        cosmic-panel
+        cosmic-player
+        cosmic-randr
+        cosmic-reader
+        cosmic-screenshot
+        cosmic-session
+        cosmic-settings
+        cosmic-settings-daemon
+        cosmic-sound-theme
+        cosmic-store
+        cosmic-term
+        cosmic-viewer
+        cosmic-wallpapers
+        cosmic-workspaces-epoch
+        pop-launcher
+        xdg-desktop-portal-cosmic
+        ;
+    })
+  ];
+
   # Enable the COSMIC login manager
   services.displayManager.cosmic-greeter.enable = true;
 

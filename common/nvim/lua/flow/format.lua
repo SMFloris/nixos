@@ -1,60 +1,48 @@
 local M = {}
 
-local function format_external(command, title)
-    local bufnr = vim.api.nvim_get_current_buf()
-    local changedtick = vim.api.nvim_buf_get_changedtick(bufnr)
-    local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
-    local input = table.concat(lines, "\n")
-    vim.system(command, { stdin = input, text = true }, function(result)
-        vim.schedule(function()
-            if result.code ~= 0 then
-                local message = result.stderr ~= "" and result.stderr or (title .. " failed")
-                vim.notify(vim.trim(message), vim.log.levels.ERROR, { title = title })
-                return
+function M.options()
+    local prettier = { "prettier" }
+    return {
+        formatters_by_ft = {
+            c3 = { "c3fmt" },
+            python = { "black" },
+            nix = { "alejandra" },
+            go = { "goimports", "gofmt" },
+            lua = { "stylua" },
+            javascript = prettier,
+            javascriptreact = prettier,
+            typescript = prettier,
+            typescriptreact = prettier,
+            vue = prettier,
+        },
+        formatters = {
+            c3fmt = {
+                command = "c3fmt",
+                args = function(_, ctx)
+                    return { "--stdin", "--stdin-filepath=" .. ctx.filename, "--stdout" }
+                end,
+            },
+            black = {
+                command = function(_, ctx)
+                    local root = vim.fs.root(ctx.dirname, { ".venv", "pyproject.toml", ".git" })
+                    local python = require("flow.project").python(root)
+                    local black = vim.fs.joinpath(vim.fs.dirname(python), "black")
+                    return vim.fn.executable(black) == 1 and black or "black"
+                end,
+            },
+        },
+        format_on_save = function(buf)
+            local enabled = vim.b[buf].format_on_save
+            if enabled == nil then enabled = vim.g.format_on_save end
+            if enabled then
+                return { timeout_ms = 2000, lsp_format = "fallback" }
             end
-
-            if not vim.api.nvim_buf_is_valid(bufnr) then
-                return
-            end
-
-            if vim.api.nvim_buf_get_changedtick(bufnr) ~= changedtick then
-                vim.notify("Buffer changed while " .. title .. " was running; formatted output was not applied", vim.log.levels.WARN,
-                    { title = title })
-                return
-            end
-
-            local formatted = vim.split(result.stdout or "", "\n", { plain = true })
-            if formatted[#formatted] == "" then
-                table.remove(formatted)
-            end
-
-            vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, formatted)
-        end)
-    end)
+        end,
+    }
 end
 
 function M.format()
-    local filetype = vim.bo.filetype
-    if filetype == "c3" or filetype == "python" then
-        local filepath = vim.api.nvim_buf_get_name(0)
-        if filepath == "" then
-            filepath = vim.fs.joinpath(vim.fn.getcwd(), filetype == "python" and "untitled.py" or "untitled.c3")
-        end
-
-        if filetype == "python" then
-            format_external({ "${pkgs.black}/bin/black", "--quiet", "--stdin-filename", filepath, "-" }, "Black")
-        else
-            format_external({
-                "${pkgs.c3fmt}/bin/c3fmt",
-                "--stdin",
-                "--stdin-filepath=" .. filepath,
-                "--stdout",
-            }, "c3fmt")
-        end
-        return
-    end
-
-    vim.lsp.buf.format({ async = true })
+    require("conform").format({ async = true, lsp_format = "fallback" })
 end
 
 return M
