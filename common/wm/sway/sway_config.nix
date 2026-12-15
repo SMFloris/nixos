@@ -6,7 +6,7 @@
   systemd.xdgAutostart = true;
   config = rec {
     modifier = "Mod4";
-    terminal = "~/.config/openTerminal.sh";
+    terminal = "python3 -I ~/.config/context-terminal.py --tiled";
     bars = [];
     menu = "dms ipc call spotlight toggle";
     focus.newWindow = "focus";
@@ -23,8 +23,7 @@
       size = 11.0;
     };
     keybindings = lib.mkOptionDefault ({
-      "${modifier}+minus" = "[app_id=\"(?!NeoOrg)\"] scratchpad show";
-      "${modifier}+space" = "[app_id=\"NeoOrg\"] scratchpad show";
+      "${modifier}+space" = null;
       "${modifier}+comma" = "exec dms ipc call settings focusOrToggle";
       "${modifier}+Ctrl+n" = "exec dms ipc call notifications toggle";
       "${modifier}+Alt+l" = "exec dms ipc call lock lock";
@@ -46,6 +45,14 @@
     };
     window.titlebar = false;
     window.commands = [
+      {
+        command = "border pixel 2";
+        criteria.app_id = "^AlacrittyContext-[0-9a-f]+$";
+      }
+      {
+        command = "floating enable; resize set 1100 800; move position center";
+        criteria.app_id = "^(CodexPersonal|AlacrittyContext-[0-9a-f]+)$";
+      }
       {
         command = "focus";
         criteria = {
@@ -72,12 +79,6 @@
         };
       }
       {
-        command = "move scratchpad";
-        criteria = {
-          app_id = "NeoOrg";
-        };
-      }
-      {
         command = "floating enable";
         criteria = {
           app_id = "Float";
@@ -98,6 +99,7 @@
     ];
   };
   extraConfig = ''
+          bindsym --no-repeat Mod4+space exec python3 -I ~/.config/context-terminal.py
           input "type:keyboard" {
             xkb_layout us,ro
             xkb_options grp:alt_shift_toggle
@@ -128,8 +130,6 @@
 
           bindsym --no-warn Mod4+Shift+n move workspace to output left
           bindsym --no-warn Mod4+Shift+m move workspace to output right
-          # neovim orgmode
-          exec foot --title NeoOrg --app-id NeoOrg --working-directory ~/Dropbox/NeoOrg -e nvim .
           exec maestral start
   '';
 }

@@ -1,0 +1,83 @@
+--- a/Modules/DBar/Widgets/WorkspaceSwitcher.qml
++++ b/Modules/DBar/Widgets/WorkspaceSwitcher.qml
+@@ -3,3 +3,4 @@
+ import Quickshell
++import Quickshell.Io
+ import Quickshell.Widgets
+ import Quickshell.WindowManager
+@@ -211,2 +212,27 @@
++    FileView {
++        id: swayIcons
++        path: CompositorService.isSway ? Quickshell.env("XDG_RUNTIME_DIR") + "/sway-workspace-icons.json" : ""
++        watchChanges: true
++        printErrors: false
++        property var labels: ({})
++        onFileChanged: reload()
++        onLoaded: labels = JSON.parse(text())
++    }
++
++    function japaneseNumber(number) {
++        const digits = "〇一二三四五六七八九";
++        if (number < 10)
++            return digits[number];
++        if (number >= 100)
++            return String(number);
++        const tens = Math.floor(number / 10);
++        return (tens === 1 ? "" : digits[tens]) + "十" + (number % 10 ? digits[number % 10] : "");
++    }
++
+     function getWorkspaceIndex(modelData, index) {
++        if (CompositorService.isSway && root.opt("showWorkspaceName") && modelData?.idx > 0
++                && modelData.name === String(modelData.idx)) {
++            const number = modelData.idx;
++            return swayIcons.labels[number] ?? root.japaneseNumber(number);
++        }
+         if (modelData?.placeholder === true)
+@@ -1342,5 +1368,47 @@
+                 }
+             }
+         }
++
++        Repeater {
++            model: swayIcons.labels.scratchpad ?? []
++            delegate: Rectangle {
++                id: scratchButton
++                required property var modelData
++                readonly property string appId: modelData.app.startsWith("AlacrittyContext-") ? "Alacritty" : modelData.app === "CodexPersonal" ? "chatgpt" : modelData.app
++                width: root.widgetThickness
++                height: width
++                radius: width / 2
++                color: Theme.withAlpha(Theme.primary, scratchMouse.containsMouse ? 0.32 : 0.14)
++                border.color: Theme.withAlpha(Theme.primary, 0.55)
++                border.width: 1
++
++                IconImage {
++                    id: scratchIcon
++                    anchors.centerIn: parent
++                    width: Math.min(parent.width - 4, root.appIconSize + 2)
++                    height: width
++                    source: IconThemeService.ready && scratchButton.appId
++                        ? Paths.getAppIcon(scratchButton.appId, DesktopEntries.heuristicLookup(scratchButton.appId)) : ""
++                    visible: status === Image.Ready
++                    mipmap: true
++                }
++
++                StyledText {
++                    anchors.centerIn: parent
++                    visible: !scratchIcon.visible
++                    text: scratchButton.modelData.fallback
++                    font.pixelSize: root.appIconSize
++                    color: Theme.primary
++                }
++
++                MouseArea {
++                    id: scratchMouse
++                    anchors.fill: parent
++                    hoverEnabled: true
++                    cursorShape: Qt.PointingHandCursor
++                    onClicked: Quickshell.execDetached(["swaymsg", "[con_id=" + scratchButton.modelData.id + "] scratchpad show, move position center"])
++                }
++            }
++        }
+     }
+ }

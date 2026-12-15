@@ -1,0 +1,20 @@
+--- a/Modules/DBar/Widgets/FocusedApp.qml
++++ b/Modules/DBar/Widgets/FocusedApp.qml
+@@ -54,2 +54,11 @@
+     onManagerActiveToplevelChanged: updateActiveWindow()
++
++    // Sway announces focus before the window enters its output.
++    Connections {
++        target: root.managerActiveToplevel
++        enabled: CompositorService.isSway
++        function onScreensChanged() {
++            root.updateActiveWindow();
++        }
++    }
+
+@@ -109,3 +118,5 @@
+         if (!activeWindow || !(activeWindow.title || activeWindow.appId))
+             return false;
++        if (CompositorService.isSway && screenName)
++            return activeWindow.screens.some(screen => screen.name === screenName);
+         return CompositorService.windowOnActiveWorkspace(screenName, activeWindow, popoutVisible);

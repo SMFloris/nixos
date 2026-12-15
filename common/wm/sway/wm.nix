@@ -25,6 +25,25 @@ lib.mkIf (config.host-info.preferred_wm == "sway") {
     systemd.target = sessionTarget;
   };
 
+  # Keep the packaged DMS backend and use its matching UI with live Sway labels.
+  systemd.user.services.dms.environment.DMS_SHELL_DIR = pkgs.runCommand "dms-workspace-icons" {} ''
+    cp -R ${pkgs.dux-shell.src}/quickshell "$out"
+    chmod -R u+w "$out"
+    ln -sfn ${pkgs.dux-shell.src}/dux-qml-common/DCommon "$out/DCommon"
+    patch -d "$out" -p1 < ${./dms-workspace-icons.patch}
+    patch -d "$out" -p1 < ${./dms-focused-app.patch}
+    # Keep island dashboard tabs navigable without exposing layout editing.
+    substituteInPlace "$out/Modules/DIsland/Activities/DashTabFace.qml" \
+      --replace-fail 'editable: true' 'editable: false' \
+      --replace-fail 'editable: root.entryId !== ""' 'editable: false'
+  '';
+
+  # Dux only saves the primary window's tabs to disk. Query the active pane live.
+  systemd.user.services.dfiles.environment.DFILES_SHELL_DIR = pkgs.runCommand "dfiles-terminal-context" {} ''
+    cp -RL ${pkgs.dux-files.src}/quickshell "$out"
+    chmod -R u+w "$out"
+    patch -d "$out" -p1 < ${./dfiles-context.patch}
+  '';
   programs.dux-files = {
     enable = true;
     portal.enable = true;

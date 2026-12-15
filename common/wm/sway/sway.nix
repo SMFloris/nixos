@@ -8,9 +8,23 @@ lib.mkIf (nixosConfig.host-info.preferred_wm == "sway") {
     wl-clipboard-x11
   ];
   home.file.".config/foot/foot.ini".source = ./foot.ini;
-  home.file.".config/openTerminal.sh".source = ./openTerminal.sh;
+  home.file.".config/workspaces.sh".source = ./workspaces.sh;
   home.file.".config/organizeOutputs.sh".source = ./organizeOutputs.sh;
   home.file.".config/switchWorkspace.sh".source = ./switchWorkspace.sh;
+  home.file.".config/context-terminal.py".source = ./context-terminal.py;
+  systemd.user.services.sway-workspace-icons = {
+    Unit = {
+      Description = "Show application icons on Sway workspaces";
+      PartOf = [ "sway-session.target" ];
+    };
+    Service = {
+      ExecStart = "${pkgs.python3.withPackages (ps: [ ps.i3ipc ])}/bin/python3 -I ${./workspace-icons.py}";
+      Restart = "on-failure";
+      RestartSec = 2;
+    };
+    Install.WantedBy = [ "sway-session.target" ];
+  };
+
   xfconf= {
     enable = true;
     settings = {
@@ -23,6 +37,10 @@ lib.mkIf (nixosConfig.host-info.preferred_wm == "sway") {
   dconf = {
       enable = true;
       settings = {
+        "org/gnome/desktop/default-applications/terminal" = {
+          exec = "alacritty";
+          exec-arg = "-e";
+        };
         "org/virt-manager/virt-manager/connections" = {
           autoconnect = ["qemu:///system"];
           uris = ["qemu:///system"];

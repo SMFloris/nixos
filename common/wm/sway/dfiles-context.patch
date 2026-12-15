@@ -1,0 +1,16 @@
+--- a/shell.qml
++++ b/shell.qml
+@@ -12,2 +12,3 @@
+ import Quickshell
++import Quickshell.Io
+ import Quickshell.Wayland
+@@ -20,2 +21,9 @@
+     id: root
++
++    IpcHandler {
++        target: "terminalContext"
++        function directory(): string {
++            return root.windowObject(WindowService.target())?.currentPath ?? "";
++        }
++    }
+ 

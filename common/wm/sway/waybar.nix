@@ -93,7 +93,7 @@
         interval = 1;
         format = "<span color=\"#f1fa8c\"></span>  {}%";
         tooltip = false;
-        on-click = "foot --app-id Float -e htop";
+        on-click = "alacritty --class Float -e htop";
       };
       disk = {
         interval = 60;
@@ -146,7 +146,7 @@
           "<span color=\"#50fa7b\"></span>"
           "<span color=\"#50fa7b\"></span>"
         ];
-        on-click = "foot --app-id Float -e sudo powertop";
+        on-click = "alacritty --class Float -e sudo powertop";
       };
       "sway/language" = {
         format = "<span color=\"#ff6699\"></span>  {shortDescription}";
@@ -210,10 +210,10 @@
         format-ethernet = "Wired ";
         format-disconnected = " ⚠";
         tooltip = false;
-        on-click = "foot --app-id Float -e nmtui";
+        on-click = "alacritty --class Float -e nmtui";
       };
       "custom/launcher" = {
-        on-click = "foot --config ~/.config/foot/foot-solid.ini --app-id=launcher ~/.config/sway/scripts/launcher.sh";
+        on-click = "alacritty --class launcher -e ~/.config/sway/scripts/launcher.sh";
         format = "<span color=\"#ff79c6\">  </span>";
         tooltip = false;
       };

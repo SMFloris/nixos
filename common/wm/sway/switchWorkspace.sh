@@ -2,7 +2,7 @@
 
 focusedOutput=$(swaymsg -t get_workspaces -r | jq -er '.[] | select(.focused) | .output') || exit 1
 workspace=$1
-outputs=("eDP-1" "DP-3" "DP-2" "DP-1" "HDMI-A-1")
+source "$(dirname "$0")/workspaces.sh"
 
 for index in "${!outputs[@]}"; do
   if [[ "$focusedOutput" == "${outputs[index]}" ]]; then

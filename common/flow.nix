@@ -7,8 +7,26 @@
 }:
 
 let
-  wcodex = pkgs.writeShellScriptBin "wcodex" ''
-    exec env CODEX_HOME=/home/flow/.codex-work codex "$@"
+  personalCodex = pkgs.writeShellScriptBin "codex-personal" ''
+    cd "$HOME/Dropbox/Personal" || exit 1
+    export CODEX_HOME="$HOME/.codex-lemon"
+    export NIXOS_OZONE_WL=1
+    # A path alone can register the folder without selecting it in the composer.
+    url="codex://new?mode=codex&path=$PWD"
+    db="$CODEX_HOME/state_5.sqlite"
+    if [ -f "$db" ]; then
+      project=$(${pkgs.sqlite}/bin/sqlite3 -readonly "$db" \
+        "SELECT project_id FROM project_roots WHERE path = '$PWD' LIMIT 1" 2>/dev/null)
+      if [[ "$project" =~ ^[a-fA-F0-9-]{36}$ ]]; then
+        url="$url&projectId=$project"
+      fi
+    fi
+    exec ${pkgs.chatgpt}/bin/chatgpt --class=CodexPersonal "$url"
+  '';
+
+  lcodex = pkgs.writeShellScriptBin "lcodex" ''
+    export PATH="$HOME/.npm-global/bin:$PATH"
+    exec env TERMINAL=alacritty CODEX_HOME=/home/flow/.codex-lemon BROWSER=firefox codex "$@"
   '';
 
   # COSMIC is not recognized by Electron's automatic keychain detection.
@@ -40,10 +58,12 @@ in
     ./wm/sway/sway.nix
     ./wm/cosmic/cosmic.nix
     ./services/compose-morning-stop.nix
+    ./services/odak.nix
     ./neonix-hm-module.nix
   ];
   home.stateVersion = "25.11";
   home.sessionVariables = {
+    TERMINAL = "alacritty";
     EDITOR = "nvim";
     VISUAL = "nvim";
   };
@@ -51,6 +71,22 @@ in
 
   xdg = {
     enable = true;
+    configFile."xdg-terminals.list".text = "Alacritty.desktop\n";
+    desktopEntries.lcodex = {
+      name = "Codex CLI";
+      comment = "Open lcodex in Alacritty";
+      icon = "Alacritty";
+      exec = "${pkgs.alacritty}/bin/alacritty --title Codex -e ${lcodex}/bin/lcodex";
+      terminal = false;
+      categories = [ "Development" ];
+    };
+    desktopEntries.codex-personal = {
+      name = "Codex Personal";
+      exec = "${personalCodex}/bin/codex-personal";
+      icon = "chatgpt";
+      terminal = false;
+      categories = [ "Development" ];
+    };
     configFile."mx4ctl/config.ini" = {
       source = ./services/mx4ctl.ini;
       force = true;
@@ -76,7 +112,7 @@ in
       ripgrep
       fd
       tree-sitter
-      wcodex
+      lcodex
       (texliveBasic.withPackages (ps: [ ps.latexmk ps.latexindent ]))
       (python312.withPackages (ps: [ ps.pydantic ps.pytest ]))
       (callPackage ./packages/c3-lsp.nix { c3c = nixpkgs-unstable.c3c; })
@@ -94,6 +130,7 @@ in
   };
 
   programs.neovim = {
+    viAlias = true;
     withRuby = true;
     withPython3 = true;
   };
@@ -114,6 +151,8 @@ in
 
   nixpkgs.config.allowUnfreePredicate = pkg:
     builtins.elem (lib.getName pkg) [
+      "chatgpt"
+      "chatgpt-primary-runtime"
       "teams-for-linux"
       "terraform"
       "mongodb-compass"
@@ -122,6 +161,8 @@ in
 
   home.packages = with pkgs;
     [
+      chatgpt
+      personalCodex
       mx4ctl
       tldr
       # neovim
@@ -131,9 +172,9 @@ in
       rust-analyzer-unwrapped
       lazygit
       black
-      wcodex
-      (writeShellScriptBin "lcodex" ''
-        exec env CODEX_HOME=/home/flow/.codex-lemon BROWSER=firefox codex "$@"
+      lcodex
+      (writeShellScriptBin "wcodex" ''
+        exec env TERMINAL=alacritty CODEX_HOME=/home/flow/.codex-work codex "$@"
       '')
       (writeShellScriptBin "tnvim" ''
         tmp_dir="$(${coreutils}/bin/mktemp -d --tmpdir tnvim.XXXXXX)"

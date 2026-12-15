@@ -21,7 +21,7 @@ check("Tool", {
     "alejandra", "black", "c3fmt", "python", "c3c", "dlv", "go",
     "stylua", "prettier", "gofmt", "goimports", "shellcheck", "hadolint", "pytest",
     "latexmk", "latexindent", "pdflatex", "git", "lazygit", "rg", "fd",
-    "tree-sitter", "curl", "tar", "gzip", "cc", "trash", "wl-copy", "wl-paste", "wcodex",
+    "tree-sitter", "curl", "tar", "gzip", "cc", "trash", "wl-copy", "wl-paste", "lcodex",
 }, profile)
 check("Conduit", { "acpx", "codex-acp", "codex" }, assert(vim.env.NPM_CONFIG_PREFIX))
 check("Runtime", { "node", "npm" })

@@ -48,6 +48,7 @@ in {
 
   services.usbmuxd.enable = true;
   environment.variables = {
+    VISUAL = "nvim";
     NPM_CONFIG_PREFIX = "$HOME/.npm-global";
     PLAYWRIGHT_BROWSERS_PATH = "${pkgs.playwright-driver.browsers}";
     PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
@@ -397,6 +398,11 @@ in {
 
   # List services that you want to enable:
   hardware.sane.enable = true;
+  programs.nano.defaultEditor = false;
+  programs.neovim = {
+    enable = true;
+    defaultEditor = true;
+  };
   programs.git = {
     enable = true;
     lfs.enable = true;

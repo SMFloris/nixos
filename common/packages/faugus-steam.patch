@@ -1,10 +1,9 @@
 diff -ur -x __pycache__ a/faugus/launcher.py b/faugus/launcher.py
 --- a/faugus/launcher.py	2026-12-13 17:20:39.850193131 +0200
 +++ b/faugus/launcher.py	2026-12-13 17:21:23.710215004 +0200
-@@ -4565,6 +4565,13 @@
-             self.update_icon()
+@@ -4566,4 +4566,11 @@
              return
- 
+
 +        if not with_logs and launch_steam_shortcut(gameid):
 +            self.update_last_played(gameid)
 +            self.sync_last_played_order(gameid)
@@ -13,28 +12,66 @@ diff -ur -x __pycache__ a/faugus/launcher.py b/faugus/launcher.py
 +            return
 +
          proc = subprocess.Popen(cmd, cwd=cwd, env=run_env)
- 
-         if not IS_FLATPAK or not self.auto_close_on_launch:
-@@ -5537,13 +5544,15 @@
-                         exe = '"flatpak-spawn"'
+
+@@ -5106,5 +5113,5 @@
+
+             if launcher_id in ("windows", "linux", "steam"):
+-                self.add_game_shortcuts(game, desktop_shortcut_state, appmenu_shortcut_state, steam_shortcut_state, icon_temp, icon_final, steam_shortcut_user_selected)
++                self.add_game_shortcuts(game, desktop_shortcut_state, appmenu_shortcut_state, steam_shortcut_state, icon_temp, icon_final, steam_shortcut_user_selected, add_game_dialog.detection.appid)
+
+                 if addapp_enabled == "addapp_enabled":
+@@ -5479,8 +5486,8 @@
+         self.select_game_by_title(game.title)
+
+-    def add_game_shortcuts(self, game, desktop_shortcut_state, appmenu_shortcut_state, steam_shortcut_state, icon_temp, icon_final, steam_user):
++    def add_game_shortcuts(self, game, desktop_shortcut_state, appmenu_shortcut_state, steam_shortcut_state, icon_temp, icon_final, steam_user, detected_appid=""):
+         self.add_shortcut(game, desktop_shortcut_state, "desktop", icon_temp, icon_final)
+         self.add_shortcut(game, appmenu_shortcut_state, "appmenu", icon_temp, icon_final)
+-        self.add_steam_shortcut(game, steam_shortcut_state, icon_temp, icon_final, steam_user)
++        self.add_steam_shortcut(game, steam_shortcut_state, icon_temp, icon_final, steam_user, detected_appid)
+
+     def add_shortcut(self, game, shortcut_state, shortcut, icon_temp, icon_final):
+@@ -5510,5 +5517,5 @@
+         os.chmod(shortcut_path, 0o755)
+
+-    def add_steam_shortcut(self, game, steam_shortcut_state, icon_temp, icon_final, steam_user=None):
++    def add_steam_shortcut(self, game, steam_shortcut_state, icon_temp, icon_final, steam_user=None, detected_appid=""):
+         steam_user = steam_user if steam_user is not None else self.steam_user
+
+@@ -5538,5 +5545,5 @@
                          launch_options = f'--host {LAUNCHER_PATH} {LAUNCHER_MODULE_ARGS}--game {game.gameid}'
                      else:
 -                        exe = f'"{LAUNCHER_PATH}"'
 +                        exe = '"/run/current-system/sw/bin/faugus-launcher"'
                          launch_options = f'{LAUNCHER_MODULE_ARGS}--game {game.gameid}'
- 
-                 asset_id = generate_steam_shortcut_id(exe, title)
- 
+
+@@ -5545,4 +5552,6 @@
                  if existing_app_id:
                      game_info = shortcuts["shortcuts"][existing_app_id]
 +                    if "appid" in game_info:
 +                        asset_id = game_info["appid"] & 0xffffffff
                      game_info.update({
                          "appid": to_signed_int32(asset_id),
-                         "Exe": exe,
-@@ -7852,7 +7861,11 @@
-         self.checkbox_shortcut_steam = Gtk.CheckButton(label=_("Steam"))
- 
+@@ -5579,10 +5588,11 @@
+                 cover_src = f"{COVERS_DIR}/{game.gameid}.png"
+                 banner_src = f"{BANNERS_DIR}/{game.gameid}.png"
+-
+-                if os.path.isfile(cover_src):
+-                    shutil.copy2(cover_src, os.path.join(grid_dir, f"{asset_id}p.png"))
+-
+-                if os.path.isfile(banner_src):
+-                    shutil.copy2(banner_src, os.path.join(grid_dir, f"{asset_id}_hero.png"))
++                try:
++                    subprocess.Popen(["@artPython@", "-I", "@steamArt@", grid_dir,
++                                      str(asset_id), title, cover_src, banner_src,
++                                      detected_appid],
++                                     start_new_session=True)
++                except OSError as error:
++                    print(f"Steam artwork: {error}", file=sys.stderr)
+
+         def load_shortcuts(path):
+@@ -7853,5 +7863,9 @@
+
          self.steam_shortcut_users = steam_users
 +        self.checkbox_shortcut_steam.set_active(bool(steam_users))
          self.combobox_steam_shortcut_user = build_steam_user_combobox(steam_users)
@@ -42,17 +79,160 @@ diff -ur -x __pycache__ a/faugus/launcher.py b/faugus/launcher.py
 +        if account:
 +            self.combobox_steam_shortcut_user.set_active_id(account)
          self.combobox_steam_shortcut_user.connect("changed", self.on_combobox_steam_shortcut_user_changed)
- 
-         self.button_shortcut_icon = Gtk.Button()
-@@ -8750,7 +8763,7 @@
-         self.entry_prefix.set_text("")
+
+@@ -8070,4 +8084,6 @@
+         self.grid_title.attach(self.label_title, 0, 0, 4, 1)
+         self.grid_title.attach(self.entry_title, 0, 1, 4, 1)
++        from faugus.detection import Detection
++        self.detection = Detection(self)
+         self.entry_title.set_hexpand(True)
+
+@@ -8743,4 +8759,5 @@
+
+     def cleanup_fields(self):
++        self.detection.reset()
+         self.entry_title.set_text("")
+         self.launch_arguments = ""
+@@ -8751,5 +8768,5 @@
          self.checkbox_shortcut_desktop.set_active(False)
          self.checkbox_shortcut_appmenu.set_active(False)
 -        self.checkbox_shortcut_steam.set_active(False)
 +        self.checkbox_shortcut_steam.set_active(bool(self.steam_shortcut_users))
          self.entry_game_arguments.set_text("")
          self.checkbox_mangohud.set_active(self.default_mangohud)
-         self.checkbox_gamemode.set_active(self.default_gamemode)
+@@ -8956,7 +8973,4 @@
+
+     def on_button_installer_clicked(self, widget):
+-        if not self.validate_fields(entry="prefix"):
+-            return
+-
+         filechooser = new_file_chooser(
+             self,
+@@ -8971,51 +8985,60 @@
+             if response == Gtk.ResponseType.ACCEPT:
+                 file_run = dialog_fc.get_file().get_path()
+-                title = self.entry_title.get_text()
+-                prefix = expand_path(self.entry_prefix.get_text())
+-                title_formatted = format_title(title)
+-                runner = self.combobox_runner.get_active_id()
+-                game_directory = os.path.dirname(file_run)
+-                cwd = game_directory if game_directory and os.path.isdir(game_directory) else None
+-                escaped_file_run = file_run.replace("'", "'\\''")
+-                command_parts = []
++                self.detection.select(file_run, installer=True)
+
+-                if title_formatted:
+-                    command_parts.append(f"LOG_DIR={title_formatted}")
+-                if prefix:
+-                    command_parts.append(f"WINEPREFIX='{prefix}'")
+-                if runner:
+-                    command_parts.append(f"PROTONPATH='{resolve_protonpath(runner)}'")
+-                command_parts.append(f"'{UMU_RUN}' '{escaped_file_run}'")
+-
+-                command = ' '.join(command_parts)
+-                cmd = (sys.executable, "-m", "faugus.runner", command)
+-
+-                existing_shortcuts = list_prefix_shortcuts(prefix)
++            destroy_and_release(dialog_fc)
+
+-                def run_command():
+-                    process = subprocess.Popen(cmd, cwd=cwd, env=subprocess_env())
+-                    process.wait()
+-                    GLib.idle_add(self.record_created_prefix, prefix)
++        filechooser.connect("response", on_response)
++        filechooser.present()
+
+-                    detected_path = None
+-                    for attempt in range(10):
+-                        detected_path = detect_installed_executable(prefix, existing_shortcuts)
+-                        if detected_path or attempt == 9:
+-                            break
+-                        threading.Event().wait(2)
+-
+-                    if detected_path:
+-                        GLib.idle_add(self.entry_path.set_text, detected_path)
+-
+-                        if not self.steamgriddb_enabled:
+-                            status = self.extract_shortcut_icon(detected_path)
+-                            GLib.idle_add(self.apply_shortcut_icon_status, status)
++    def run_selected_installer(self, file_run):
++        title = self.entry_title.get_text()
++        prefix = expand_path(self.entry_prefix.get_text())
++        title_formatted = format_title(title)
++        runner = self.combobox_runner.get_active_id()
++        game_directory = os.path.dirname(file_run)
++        cwd = game_directory if game_directory and os.path.isdir(game_directory) else None
++        escaped_file_run = file_run.replace("'", "'\\''")
++        command_parts = []
++
++        if title_formatted:
++            command_parts.append(f"LOG_DIR={title_formatted}")
++        if prefix:
++            command_parts.append(f"WINEPREFIX='{prefix}'")
++        if runner:
++            command_parts.append(f"PROTONPATH='{resolve_protonpath(runner)}'")
++        command_parts.append(f"'{UMU_RUN}' '{escaped_file_run}'")
++
++        command = ' '.join(command_parts)
++        cmd = (sys.executable, "-m", "faugus.runner", command)
++
++        existing_shortcuts = list_prefix_shortcuts(prefix)
++
++        def run_command():
++            import time
++            from faugus.detection import find_new_executable
++            started = time.time()
++            process = subprocess.Popen(cmd, cwd=cwd, env=subprocess_env())
++            process.wait()
++            idle_add_while_open(self.closed_event, self.record_created_prefix, prefix)
++
++            detected_path = None
++            for attempt in range(10):
++                detected_path = detect_installed_executable(prefix, existing_shortcuts)
++                if not detected_path and attempt == 1:
++                    detected_path = find_new_executable(prefix, title, started)
++                if detected_path or attempt == 9 or self.closed_event.is_set():
++                    break
++                threading.Event().wait(2)
+
+-                run_in_background(run_command)
++            if detected_path:
++                idle_add_while_open(self.closed_event, self.entry_path.set_text, detected_path)
++                idle_add_while_open(self.closed_event, self.detection.select, detected_path, False, True)
+
+-            destroy_and_release(dialog_fc)
++                if not self.steamgriddb_enabled:
++                    status = self.extract_shortcut_icon(detected_path)
++                    idle_add_while_open(self.closed_event, self.apply_shortcut_icon_status, status)
+
+-        filechooser.connect("response", on_response)
+-        filechooser.present()
++        run_in_background(run_command)
+
+     def set_image_shortcut_icon(self):
+@@ -9028,14 +9051,7 @@
+
+     def fill_from_executable(self, path):
+-        def set_title(title):
+-            if not self.entry_title.get_text().strip():
+-                self.set_title_silently(title)
+-                self._artwork_title = title
+-                self.get_artwork()
++        self.detection.select(path)
+
+         def extract():
+-            title = extract_exe_title(path) or os.path.splitext(os.path.basename(path))[0]
+-            if title:
+-                idle_add_while_open(self.closed_event, set_title, title)
+             if not self.steamgriddb_enabled:
+                 status = self.extract_shortcut_icon(path)
+@@ -9122,4 +9138,6 @@
+
+     def update_prefix_entry(self, entry):
++        if expand_path(self.entry_prefix.get_text()) in self.created_prefixes:
++            return
+         title_formatted = format_title(entry.get_text())
+         prefix = f"{self.default_prefix}/{title_formatted}"
 diff -ur -x __pycache__ a/faugus/steam_setup.py b/faugus/steam_setup.py
 --- a/faugus/steam_setup.py	2026-12-13 17:20:39.850263276 +0200
 +++ b/faugus/steam_setup.py	2026-12-13 17:21:23.696986998 +0200

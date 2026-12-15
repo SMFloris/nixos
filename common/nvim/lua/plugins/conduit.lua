@@ -12,8 +12,9 @@ return {
             agent = {
                 name = "codex",
                 type = "local",
-                cmd = { "wcodex" },
+                cmd = { "lcodex" },
                 acp_cmd = { "codex-acp" },
+                env = { CODEX_HOME = vim.env.HOME .. "/.codex-lemon", BROWSER = "firefox" },
             },
         },
     },

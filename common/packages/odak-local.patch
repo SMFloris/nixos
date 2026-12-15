@@ -1,0 +1,55 @@
+--- a/cmd/todo.go
++++ b/cmd/todo.go
+@@ -7,11 +7,18 @@
+ 	"text/tabwriter"
+ 
+ 	"github.com/zcag/odak/config"
++	"github.com/zcag/odak/internal/api"
+ 	"github.com/zcag/odak/internal/client"
+ 	"github.com/zcag/odak/internal/model"
++	"github.com/zcag/odak/internal/store"
+ )
+ 
+ func newClient() *client.Client {
++	if file := os.Getenv("ODAK_LOCAL_FILE"); file != "" {
++		// Reuse the server's task handlers and file locks without a socket.
++		st := store.New(file, "")
++		return client.NewLocal(api.New(st, api.Config{APIKey: "in-process"}))
++	}
+ 	cfg := config.LoadClient()
+ 	if cfg.Token == "" {
+ 		fmt.Fprintln(os.Stderr, "odak: no token configured (set ODAK_TOKEN or ~/.config/odak/client)")
+--- a/internal/client/client.go
++++ b/internal/client/client.go
+@@ -6,6 +6,7 @@
+ 	"fmt"
+ 	"io"
+ 	"net/http"
++	"net/http/httptest"
+ 	"net/url"
+ 
+ 	"github.com/zcag/odak/internal/model"
+@@ -15,6 +16,11 @@
+ 	base   string
+ 	token  string
+ 	http   *http.Client
++	local  http.Handler
++}
++
++func NewLocal(handler http.Handler) *Client {
++	return &Client{base: "http://localhost", token: "in-process", local: handler}
+ }
+ 
+ func New(endpoint, token string) *Client {
+@@ -38,6 +44,11 @@
+ 	if body != nil {
+ 		req.Header.Set("Content-Type", "application/json")
+ 	}
++	if c.local != nil {
++		rec := httptest.NewRecorder()
++		c.local.ServeHTTP(rec, req)
++		return rec.Result(), nil
++	}
+ 	return c.http.Do(req)
+ }
+ 

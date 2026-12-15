@@ -38,7 +38,7 @@ basic TeX Live environment with latexmk and latexindent. Snacks loads SQLite
 directly from its Nix store path in `lua/plugins/snacks.lua`.
 
 Conduit uses `acpx`, `codex-acp` and `codex` from Neonix's npm directory.
-`wcodex` selects the existing work profile. Use `:NeonixUpdate` to update
+The `lcodex` terminal and ACP sessions use `~/.codex-lemon`. Use `:NeonixUpdate` to update
 the three npm tools. Nix packages follow the system's pinned Nixpkgs.
 
 ## Editing and tests
