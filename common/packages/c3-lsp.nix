@@ -7,13 +7,13 @@
 
 stdenv.mkDerivation rec {
   pname = "c3_ls";
-  version = "1.3.2";
+  version = "1.3.4";
 
   src = fetchFromGitHub {
     owner = "ManuLinares";
     repo = "c3_ls";
     rev = "v${version}";
-    hash = "sha256-3swywEQZKPYFr5YZaLTCDPjeE2P8G7x/CmugC2g8NQE=";
+    hash = "sha256-VUN3St8dIZk1bXah3JHiK/OObtSgME8YJwWt8+QaGBw=";
   };
 
   nativeBuildInputs = [c3c];

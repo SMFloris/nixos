@@ -6,11 +6,11 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "c3fmt";
-  version = "0.3.3";
+  version = "0.3.4";
 
   src = fetchurl {
     url = "https://github.com/lmichaudel/c3fmt/releases/download/v${finalAttrs.version}/c3fmt-linux";
-    hash = "sha256-TbtpNy1L2WlXMqxc0B8PTeOtt98b64xQzJdGWpNaKCA=";
+    hash = "sha256-METYbShaS8K5W2ENRc3fMCnmuXV30Oh1MbMMy5n/bDQ=";
   };
 
   dontUnpack = true;

@@ -58,6 +58,38 @@ in
   hardware.deviceTree.enable = kernelPkgs.stdenv.hostPlatform.linux-kernel.DTB or false;
   system.boot.loader.kernelFile = kernelPkgs.stdenv.hostPlatform.linux-kernel.target;
 
+  # Start cooling earlier than the firmware's default curve.
+  services.thinkfan = {
+    enable = true;
+    # Search by driver name: hwmon numbering changes across boots.
+    sensors = map (name: {
+      type = "hwmon";
+      query = "/sys/class/hwmon";
+      inherit name;
+      indices = [ 1 ];
+    }) [ "k10temp" "amdgpu" "acpitz" ];
+    levels = [
+      [ "level auto" 0 45 ]
+      [ 2 40 55 ]
+      [ 4 48 65 ]
+      [ 6 58 75 ]
+      [ 7 68 85 ]
+      [ "level full-speed" 78 32767 ]
+    ];
+    extraArgs = [ "-s" "2" ];
+  };
+
+  # Each start must save firmware control as thinkfan's restoration state.
+  # Also restore it if the daemon fails before it can clean up itself.
+  systemd.services.thinkfan = {
+    preStart = ''
+      echo 'level auto' > /proc/acpi/ibm/fan
+    '';
+    postStop = ''
+      echo 'level auto' > /proc/acpi/ibm/fan
+    '';
+  };
+
   networking.hostName = "gengar"; # Define your hostname.
   networking.nat.enable = true;
   networking.nat.internalInterfaces = ["ve-+"];

@@ -7,7 +7,7 @@ return {
         config = function()
             local ts = require("nvim-treesitter")
             ts.setup({})
-            ts.install({
+            local installation = ts.install({
                 "bash", "blade", "c", "c3", "cpp", "dockerfile", "go", "gomod", "gosum",
                 "gowork", "helm", "html", "javascript", "json", "latex", "markdown", "markdown_inline",
                 "nix", "php", "python", "regex", "svelte", "tsx", "typescript", "vue", "yaml",
@@ -23,6 +23,20 @@ return {
                     end
                 end,
             })
+
+            -- Retry JS and TS buffers opened while their parsers were downloading.
+            local filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact" }
+            installation:await(function(err)
+                if err then return end
+                vim.schedule(function()
+                    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+                        if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].buftype == ""
+                            and vim.tbl_contains(filetypes, vim.bo[buf].filetype) then
+                            pcall(vim.treesitter.start, buf)
+                        end
+                    end
+                end)
+            end)
         end,
     },
     {

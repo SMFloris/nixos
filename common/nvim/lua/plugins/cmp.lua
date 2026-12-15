@@ -47,6 +47,7 @@ return {
         end
 
         cmp.setup({
+            preselect = cmp.PreselectMode.None,
             snippet = {
                 expand = function(args)
                     luasnip.lsp_expand(args.body)
@@ -69,7 +70,7 @@ return {
                 ['<Tab>'] = cmp.mapping(tab, { "i", "s" }),
                 ['<S-Tab>'] = cmp.mapping(shift_tab, { "i", "s" }),
                 ['<C-y>'] = cmp.mapping.confirm({ select = true }),
-                ['<CR>'] = cmp.mapping.confirm({ select = true }),
+                ['<CR>'] = cmp.mapping.confirm({ select = false }),
             }),
             sources = cmp.config.sources({
                 { name = 'lazydev', group_index = 0 },
